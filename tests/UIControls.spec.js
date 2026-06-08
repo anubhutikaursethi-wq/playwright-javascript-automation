@@ -63,14 +63,14 @@ test('Selecting checkbox, unchecking it and validating whether its unchecked suc
     expect(await termsCheckbox.isChecked()).toBeFalsy();
 });
 
-test.only('Validating blinking text', async ({ browser }) => {
+test('Validating blinking text', async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
 
     // locators
     const userName = page.locator('#username');
     const password = page.locator('[type="password"]');
-    const blinkingText = page.locator(" ");
+    const documentLink = page.locator("[href*='documents-request']");
 
     await page.goto('https://rahulshettyacademy.com/loginpagePractise/');
 
@@ -78,5 +78,54 @@ test.only('Validating blinking text', async ({ browser }) => {
     await password.fill('Learning@830$3mK2');
 
     //Validating whether the blinking text attribute is present or not
+    await expect(documentLink).toHaveAttribute('class','blinkingText');
+});
 
+test('Handling Child Windows', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+    await page.goto('https://rahulshettyacademy.com/loginpagePractise/');
+
+    const documentLink = page.locator("[href*='documents-request']");
+
+    const [newPage] = await Promise.all([
+        context.waitForEvent('page'),
+        documentLink.click(),
+    ]);
+
+    const redText = newPage.locator('p.red');
+
+    const text = await redText.textContent();
+    console.log(text);
+
+    await expect(redText).toHaveText(
+        'Please email us at mentor@rahulshettyacademy.com with below template to receive response'
+    );
+});
+
+test('Navigate back to the parent window and entering email id fetched from the new page', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const userName = page.locator('#username');
+
+    await page.goto('https://rahulshettyacademy.com/loginpagePractise/');
+
+    const documentLink = page.locator("[href*='documents-request']");
+
+    const [newPage] = await Promise.all([
+        context.waitForEvent('page'),
+        documentLink.click(),
+    ]);
+
+    const redText = newPage.locator('p.red');
+    const text = await redText.textContent();
+    console.log(text);
+    const email = text.split('@')[1].split(' ')[0];
+
+    newPage.close();
+
+    //Navigating back to the parent window
+    await userName.fill(email);
+    console.log(await userName.inputValue());
 });
